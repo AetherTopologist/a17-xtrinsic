@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CURVATURE_STOPS, applyPlateTransform, brownZero, type Brown } from "@/lib/a17/kernel";
 import { ARCHIVE, CAMERA_NOMINAL, CSV_SHA256, FRAMES, HISTORICAL_POINTS, SOLVER_SHA256, type FrameId } from "@/lib/a17/presets";
 import { RHYME, keeperLine } from "@/lib/a17/copy";
+import { Cenotaph } from "@/components/observatory/Cenotaph";
+import { GUARDIANS, guardianLine, type GuardianId } from "@/lib/a17/quartet";
 import {
   ARCHIVAL_REGISTRATION_NOTE,
   NASA_ARCHIVAL,
@@ -94,6 +96,7 @@ export function Instrument() {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [qual, setQual] = useState<Qual | null>(null);
+  const [guardian, setGuardian] = useState<GuardianId>("apollo");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<{ kind: "pan" | "point"; id?: string; lx: number; ly: number } | null>(null);
   const loadGen = useRef(0);
@@ -415,6 +418,8 @@ export function Instrument() {
   const selectedPoint = points.find((p) => p.id === selected) ?? null;
   const archive = ARCHIVE.find((item) => item.id === archiveId) ?? ARCHIVE[0];
   const line = keeperLine({ view, surface, quantity, normal, bench, looRmseKm: stage.looRmseKm, withheld: stage.withheld.length });
+  const ward = guardian === "apollo" ? null : GUARDIANS.find((g) => g.id === guardian) ?? null;
+  const wardLine = guardian === "monge" ? line : guardianLine(guardian, qual?.loo_rmse_km ?? stage.looRmseKm);
   const ramp = `linear-gradient(to right, ${CURVATURE_STOPS.map((s) => `rgb(${s.rgb.join(",")}) ${s.t * 100}%`).join(", ")})`;
 
   return (
@@ -433,6 +438,7 @@ export function Instrument() {
       </header>
       <div className="obs-body">
         <section className="obs-stage">
+          <Cenotaph image={image} active={guardian} onSelect={(id) => { setGuardian(id); setView("plate"); }} />
           {stage.errors && view === "plate" ? <p className="obs-warn">{stage.errors}</p> : null}
           {registration === "loading" ? <p className="obs-fine">{plateNote}</p> : null}
           {registration === "checked-not-surveyed" ? <p className="obs-status">{plateNote}</p> : null}
@@ -461,16 +467,46 @@ export function Instrument() {
           <p className="obs-fine">{stage.grid ? `${stage.grid.label}. ${stage.grid.caveat}` : view === "archive" ? `${archive.title}. SHA-256 ${archive.sha256}. ${archive.note}` : "The field is off."}</p>
         </section>
         <aside className="obs-rail">
-          <section className="obs-module">
+          <section className="obs-module" data-focus={guardian === "monge" || guardian === "apollo" ? "true" : "false"}>
             <div className="obs-keeper">
-              <img src="/observatory/keeper.jpg" alt="Fictional Keeper of the Normal. Not a portrait of Gaspard Monge." />
+              {guardian === "monge" ? (
+                <img src="/observatory/keeper.jpg" alt="Fictional Keeper of the Normal. Not a portrait of Gaspard Monge." />
+              ) : (
+                <span className="obs-sigil" data-guardian={guardian} aria-hidden="true" />
+              )}
               <div>
-                <h2>Keeper of the Normal</h2>
-                <p className="obs-fine">A fictional warden. Nothing here is a quotation from Monge.</p>
+                <p className="obs-kicker">{ward?.quadrant ?? "Known / unknown"}</p>
+                <h2>{ward ? ward.name : "Apollo 17"}</h2>
+                <p className="obs-fine">{ward ? `${ward.office}. ${ward.domain}.` : "The flipping point between the four."} Fictional dialogue. Not a historical quotation.</p>
               </div>
             </div>
-            <p className="obs-rhyme">{RHYME.join(" ")}</p>
-            <p className="obs-note">{line}</p>
+            <p className="obs-rhyme">{(ward?.stanza ?? ["Turn the arrow, not the stone,", "What has changed, and what is known?"]).join(" ")}</p>
+            <p className="obs-note">{wardLine}</p>
+            {guardian === "monge" ? (
+              <>
+                <div className="obs-row">
+                  <button className="obs-btn" onClick={() => setView("bench")}>Known surfaces</button>
+                  <button className="obs-btn" onClick={() => { setQuantity("H"); setView("plate"); }}>Signed mean H</button>
+                  <button className="obs-btn" onClick={() => { setQuantity("K"); setView("plate"); }}>Gaussian K</button>
+                </div>
+                <details className="obs-fine">
+                  <summary>The Keeper's earlier verse, still fictional</summary>
+                  <p className="obs-rhyme">{RHYME.join(" ")}</p>
+                </details>
+              </>
+            ) : null}
+            {guardian === "sagan" ? (
+              <div className="obs-row">
+                <button className="obs-btn" onClick={() => { setSurface("sphere"); setView("plate"); }}>Sphere of a chosen radius</button>
+                <button className="obs-btn" onClick={() => { setSurface("ellipsoid"); setView("plate"); }}>WGS84 at inferred latitude</button>
+                <button className="obs-btn" onClick={() => setView("archive")}>Pictures already made</button>
+              </div>
+            ) : null}
+            {guardian === "mary" ? (
+              <ul className="obs-fine">
+                {(qual?.failures_and_limits ?? ["Single-view depth is not identifiable. Residual height is not a range."]).map((t) => <li key={t}>{t}</li>)}
+              </ul>
+            ) : null}
             <div className="obs-row">
               <button className="obs-btn" data-on={normal === 1} onClick={() => setNormal(1)}>Normal toward the camera</button>
               <button className="obs-btn" data-on={normal === -1} onClick={() => setNormal(-1)}>Flip the normal</button>
@@ -497,7 +533,7 @@ export function Instrument() {
           ) : null}
 
           {view === "plate" ? (
-            <section className="obs-module">
+            <section className="obs-module" data-focus={guardian === "columbia" || guardian === "apollo" ? "true" : "false"}>
               <h2>Plate</h2>
               <div className="obs-row">
                 <button className="obs-btn" data-on={plateKind === "nasa-svs-30613"} onClick={() => void loadCatalog("nasa-svs-30613", false)}>NASA Blue Marble</button>
@@ -612,7 +648,7 @@ export function Instrument() {
             </section>
           ) : null}
 
-          <section className="obs-module">
+          <section className="obs-module" data-focus={guardian === "monge" ? "true" : "false"}>
             <h2>Field</h2>
             <label className="obs-field">Surface
               <select value={surface} onChange={(e) => setSurface(e.target.value as SurfaceId)}>
@@ -653,7 +689,7 @@ export function Instrument() {
           </section>
 
           {view === "plate" ? (
-            <section className="obs-module">
+            <section className="obs-module" data-focus={guardian === "columbia" ? "true" : "false"}>
               <h2>Optics</h2>
               <p className="obs-fine">{CAMERA_NOMINAL.body}, {CAMERA_NOMINAL.lens}, {CAMERA_NOMINAL.shutter}, {CAMERA_NOMINAL.emulsion}. Stock width {CAMERA_NOMINAL.stockWidthMm} mm. {CAMERA_NOMINAL.exposedFrame} {CAMERA_NOMINAL.frame}, {CAMERA_NOMINAL.when}.</p>
               <div className="obs-row">
@@ -724,7 +760,7 @@ export function Instrument() {
             </section>
           ) : null}
 
-          <section className="obs-module">
+          <section className="obs-module" data-focus={guardian === "mary" ? "true" : "false"}>
             <h2>Dossier</h2>
             <p className="obs-fine">Solver {SOLVER_SHA256.slice(0, 16)}… CSV {CSV_SHA256.slice(0, 16)}… {qual ? `Python LOO RMSE ${qual.loo_rmse_km.toFixed(1)} km. Condition ${qual.tps_condition.toExponential(2)}. Legacy PCA on a unit dome ${qual.pca_center.toFixed(5)} against −H/2 ${qual.pca_minus_H_over_2.toFixed(5)}. ${qual.judgements.filter((j) => j.pass).length}/${qual.judgements.length} judgements passed.` : "Qualification record is loading."}</p>
             <ul className="obs-fine">

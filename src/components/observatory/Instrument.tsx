@@ -2,6 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CURVATURE_STOPS, applyPlateTransform, brownZero, type Brown } from "@/lib/a17/kernel";
 import { ARCHIVE, CAMERA_NOMINAL, CSV_SHA256, FRAMES, HISTORICAL_POINTS, SOLVER_SHA256, type FrameId } from "@/lib/a17/presets";
 import { RHYME, keeperLine } from "@/lib/a17/copy";
+import { Cenotaph } from "@/components/observatory/Cenotaph";
+import { GUARDIANS, guardianLine, type GuardianId } from "@/lib/a17/quartet";
+import {
+  ARCHIVAL_REGISTRATION_NOTE,
+  NASA_ARCHIVAL,
+  NASA_SVS,
+  SVS_REGISTRATION_NOTE,
+  sha256Hex,
+  type PlateKind,
+  type RegistrationStatus,
+} from "@/lib/a17/plates";
 import {
   IDENTITY_TRANSFORM, bakeBrown, computeBench, computePlate, fromCsv, paintField, toCsv, transformedGhosts,
   type BenchId, type Landmark, type PlateTransform, type QuantityId, type StageModel, type SurfaceId,
@@ -37,11 +48,17 @@ export function Instrument() {
   const frameIds = Object.keys(FRAMES) as FrameId[];
   const [frameId, setFrameId] = useState<FrameId>("readme-3600");
   const frame = FRAMES[frameId];
-  const [virtual, setVirtual] = useState(true);
+  const [virtual, setVirtual] = useState(false);
   const [declared, setDeclared] = useState(false);
-  const [plateW, setPlateW] = useState(frame.width);
-  const [plateH, setPlateH] = useState(frame.height);
-  const [fileName, setFileName] = useState<string | null>(null);
+  const [plateKind, setPlateKind] = useState<PlateKind>("nasa-svs-30613");
+  const [registration, setRegistration] = useState<RegistrationStatus>("loading");
+  const [plateNote, setPlateNote] = useState("Loading the NASA hyperwall plate.");
+  const [orientationNote, setOrientationNote] = useState(NASA_SVS.orientation);
+  const [cropNote, setCropNote] = useState(NASA_SVS.crop);
+  const [remoteUsed, setRemoteUsed] = useState<string | null>(null);
+  const [plateW, setPlateW] = useState(NASA_SVS.width);
+  const [plateH, setPlateH] = useState(NASA_SVS.height);
+  const [fileName, setFileName] = useState<string | null>(NASA_SVS.fileName);
   const [fileSha, setFileSha] = useState<string | null>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [points, setPoints] = useState<Landmark[]>(historical);
@@ -79,14 +96,88 @@ export function Instrument() {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [qual, setQual] = useState<Qual | null>(null);
+  const [guardian, setGuardian] = useState<GuardianId>("apollo");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<{ kind: "pan" | "point"; id?: string; lx: number; ly: number } | null>(null);
+  const loadGen = useRef(0);
   const allowHistorical = virtual || declared;
   const sizeMismatch = !virtual && (plateW !== frame.width || plateH !== frame.height);
 
   useEffect(() => {
     fetch("/observatory/qualification.json").then((r) => r.json()).then((j) => setQual(j as Qual)).catch(() => setQual(null));
   }, []);
+
+  useEffect(() => {
+    void loadCatalog("nasa-svs-30613", false);
+    // The first plate is the hosted NASA file. Later clicks pass their own generation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function decodePlate(buf: ArrayBuffer) {
+    const sha = await sha256Hex(buf);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const url = URL.createObjectURL(new Blob([buf]));
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("The plate could not be decoded."));
+      el.src = url;
+    });
+    return { sha, img };
+  }
+
+  async function loadCatalog(which: "nasa-svs-30613" | "nasa-archival", remote: boolean) {
+    const gen = ++loadGen.current;
+    const spec = which === "nasa-svs-30613" ? NASA_SVS : NASA_ARCHIVAL;
+    setPlateNote(remote ? `Fetching ${spec.remoteUrl}` : `Loading ${spec.fileName}`);
+    setRegistration("loading");
+    try {
+      const res = await fetch(remote ? spec.remoteUrl : spec.localUrl);
+      if (!res.ok) throw new Error(String(res.status));
+      const { sha, img } = await decodePlate(await res.arrayBuffer());
+      if (gen !== loadGen.current) return;
+      const hashOk = sha === spec.sha256;
+      const sizeOk = img.naturalWidth === spec.width && img.naturalHeight === spec.height;
+      setImage(img);
+      setVirtual(false);
+      setDeclared(false);
+      setPlateKind(spec.kind);
+      setFileName(spec.fileName);
+      setFileSha(sha);
+      setPlateW(img.naturalWidth);
+      setPlateH(img.naturalHeight);
+      setFrameId(which === "nasa-svs-30613" ? "readme-3600" : "readme-3600");
+      setOrientationNote(spec.orientation);
+      setCropNote(spec.crop);
+      setRemoteUsed(remote ? spec.remoteUrl : spec.localUrl);
+      setDraft(IDENTITY_TRANSFORM);
+      setPoints(historical());
+      setBrown(brownZero(img.naturalWidth / 2, img.naturalHeight / 2, Math.min(img.naturalWidth, img.naturalHeight) / 2));
+      setOpticsNote("Coefficients reset with the new plate. Still an ideal pinhole, not a calibration.");
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      setView("plate");
+      if (!hashOk || !sizeOk) {
+        setRegistration("hash-mismatch");
+        setPlateNote(`${spec.title} decoded at ${img.naturalWidth}×${img.naturalHeight}, but the bytes do not match the recorded file ${spec.sha256}. The historical preset stays out.`);
+        return;
+      }
+      if (which === "nasa-svs-30613") {
+        setRegistration("checked-not-surveyed");
+        setPlateNote(SVS_REGISTRATION_NOTE);
+      } else {
+        setRegistration("unregistered");
+        setPlateNote(ARCHIVAL_REGISTRATION_NOTE);
+      }
+    } catch {
+      if (gen !== loadGen.current) return;
+      setRegistration(remote ? "unregistered" : "hash-mismatch");
+      setPlateNote(
+        remote
+          ? "That NASA URL did not load from this page. The hosted copy is the reliable plate. Nothing was substituted."
+          : "The hosted NASA plate did not load. Use an upload, or the empty plate.",
+      );
+    }
+  }
 
   const stage: StageModel = useMemo(() => {
     if (view === "bench") return computeBench({ bench, quantity, normal, R: benchR, resolution });
@@ -246,26 +337,50 @@ export function Instrument() {
   }
 
   function loadFile(file: File) {
+    const gen = ++loadGen.current;
     const reader = new FileReader();
     reader.onload = () => {
       const buf = reader.result as ArrayBuffer;
-      crypto.subtle.digest("SHA-256", buf).then((dig) => {
-        const sha = [...new Uint8Array(dig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-        const url = URL.createObjectURL(new Blob([buf]));
-        const img = new Image();
-        img.onload = () => {
-          setImage(img); setFileName(file.name); setFileSha(sha); setVirtual(false); setDeclared(false);
-          setPlateW(img.naturalWidth); setPlateH(img.naturalHeight);
-          setPoints((ps) => ps.map((p) => (p.source === "historical" ? { ...p, x: p.homeX, y: p.homeY } : p)));
-          setDraft(IDENTITY_TRANSFORM);
-          setBrown(brownZero(img.naturalWidth / 2, img.naturalHeight / 2, Math.min(img.naturalWidth, img.naturalHeight) / 2));
-          setOpticsNote("Coefficients reset with the new plate. Still an ideal pinhole, not a calibration.");
-          setView("plate"); setZoom(1); setPan({ x: 0, y: 0 });
-        };
-        img.src = url;
-      });
+      decodePlate(buf).then(({ sha, img }) => {
+        if (gen !== loadGen.current) return;
+        setImage(img); setFileName(file.name); setFileSha(sha); setVirtual(false); setDeclared(false);
+        setPlateKind("upload"); setRegistration("unregistered"); setRemoteUsed(null);
+        setPlateW(img.naturalWidth); setPlateH(img.naturalHeight);
+        setOrientationNote("Orientation is the decoded raster (naturalWidth × naturalHeight). The EXIF tag is not read on an upload.");
+        setCropNote("None applied. The file is the plate until you declare a transform.");
+        setPlateNote("Custom photograph. The historical preset is refused until you declare a registration you have checked. A matching side length is not a registration.");
+        setPoints((ps) => ps.map((p) => (p.source === "historical" ? { ...p, x: p.homeX, y: p.homeY } : p)));
+        setDraft(IDENTITY_TRANSFORM);
+        setBrown(brownZero(img.naturalWidth / 2, img.naturalHeight / 2, Math.min(img.naturalWidth, img.naturalHeight) / 2));
+        setOpticsNote("Coefficients reset with the new plate. Still an ideal pinhole, not a calibration.");
+        setView("plate"); setZoom(1); setPan({ x: 0, y: 0 });
+      }).catch(() => setPlateNote("That file did not decode as an image."));
     };
     reader.readAsArrayBuffer(file);
+  }
+
+  function emptyPlate() {
+    loadGen.current += 1;
+    setImage(null); setVirtual(true); setDeclared(false); setPlateKind("virtual");
+    setRegistration("empty"); setFileName(null); setFileSha(null); setRemoteUsed(null);
+    setPlateW(frame.width); setPlateH(frame.height); setDraft(IDENTITY_TRANSFORM); setPoints([]);
+    setSelected(null);
+    setOrientationNote("No photograph.");
+    setCropNote("None.");
+    setPlateNote("Empty experimental plate. No photograph and no historical landmarks. Points you add are yours.");
+    setBrown(brownZero(frame.width / 2, frame.height / 2, Math.min(frame.width, frame.height) / 2));
+  }
+
+  function virtualFilm() {
+    loadGen.current += 1;
+    setImage(null); setVirtual(true); setDeclared(false); setPlateKind("virtual");
+    setRegistration("virtual-film"); setFileName(null); setFileSha(null); setRemoteUsed(null);
+    setPlateW(frame.width); setPlateH(frame.height); setDraft(IDENTITY_TRANSFORM); setPoints(historical());
+    setOrientationNote("No photograph. Pixel frame is the declared registration frame, not a scan.");
+    setCropNote("None.");
+    setPlateNote("Virtual film. The 17 landmarks are in their historical pixels because there is no photograph to disagree with.");
+    setBrown(brownZero(frame.width / 2, frame.height / 2, Math.min(frame.width, frame.height) / 2));
+    setSelected("hist-0");
   }
 
   function exportJson() {
@@ -275,7 +390,12 @@ export function Instrument() {
       caveat: "Synthetic TPS residual height is not a measured depth. Zero distortion coefficients are an ideal pinhole, not a calibration of AS17-148-22727. WGS84 curvature and spherical excess belong to the ellipsoid model, not to this photograph.",
       legacySolverSha256: SOLVER_SHA256,
       historicalCsvSha256: CSV_SHA256,
-      plate: { virtual, declared, fileName, sha256: fileSha, width: plateW, height: plateH, declaredFrame: frame, transform: draft, sizeMismatch },
+      plate: {
+        virtual, declared, kind: plateKind, registration, fileName, sha256: fileSha,
+        width: plateW, height: plateH, orientation: orientationNote, crop: cropNote,
+        source: remoteUsed, declaredFrame: frame, transform: draft, sizeMismatch,
+        note: plateNote,
+      },
       cameraNominal: CAMERA_NOMINAL,
       optics: { ...brown, note: opticsNote },
       fit: { lambda, lonStep, latStep, surface, quantity, normal, sigma, percentile, resolution, probeDeg, sphereRkm: sphereR },
@@ -298,6 +418,8 @@ export function Instrument() {
   const selectedPoint = points.find((p) => p.id === selected) ?? null;
   const archive = ARCHIVE.find((item) => item.id === archiveId) ?? ARCHIVE[0];
   const line = keeperLine({ view, surface, quantity, normal, bench, looRmseKm: stage.looRmseKm, withheld: stage.withheld.length });
+  const ward = guardian === "apollo" ? null : GUARDIANS.find((g) => g.id === guardian) ?? null;
+  const wardLine = guardian === "monge" ? line : guardianLine(guardian, qual?.loo_rmse_km ?? stage.looRmseKm);
   const ramp = `linear-gradient(to right, ${CURVATURE_STOPS.map((s) => `rgb(${s.rgb.join(",")}) ${s.t * 100}%`).join(", ")})`;
 
   return (
@@ -316,14 +438,19 @@ export function Instrument() {
       </header>
       <div className="obs-body">
         <section className="obs-stage">
+          <Cenotaph image={image} active={guardian} onSelect={(id) => { setGuardian(id); setView("plate"); }} />
           {stage.errors && view === "plate" ? <p className="obs-warn">{stage.errors}</p> : null}
-          {!virtual && !declared ? (
+          {registration === "loading" ? <p className="obs-fine">{plateNote}</p> : null}
+          {registration === "checked-not-surveyed" ? <p className="obs-status">{plateNote}</p> : null}
+          {registration === "hash-mismatch" || registration === "unregistered" ? (
             <p className="obs-warn">
               {sizeMismatch
-                ? `Preset refused. This plate is ${plateW}×${plateH}; the declared frame is ${frame.width}×${frame.height}. Nothing is scaled until you declare a transform.`
-                : `Dimensions match ${frame.width}×${frame.height}. The hash is recorded, not matched to a NASA master — that file was not in the package. Declare only after the landmarks sit on the geography.`}
+                ? `Preset refused. This plate is ${plateW}×${plateH}; the recovery frame you declared is ${frame.width}×${frame.height}. ${plateNote}`
+                : plateNote}
             </p>
           ) : null}
+          {registration === "declared" ? <p className="obs-fine">You declared this registration. The instrument did not verify it for you. {plateNote}</p> : null}
+          {registration === "virtual-film" || registration === "empty" ? <p className="obs-fine">{plateNote}</p> : null}
           <div className="obs-frame">
             {view === "archive" ? <img className="obs-archive" src={archive.file} alt={archive.title} /> : (
               <canvas ref={canvasRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }}
@@ -340,16 +467,46 @@ export function Instrument() {
           <p className="obs-fine">{stage.grid ? `${stage.grid.label}. ${stage.grid.caveat}` : view === "archive" ? `${archive.title}. SHA-256 ${archive.sha256}. ${archive.note}` : "The field is off."}</p>
         </section>
         <aside className="obs-rail">
-          <section className="obs-module">
+          <section className="obs-module" data-focus={guardian === "monge" || guardian === "apollo" ? "true" : "false"}>
             <div className="obs-keeper">
-              <img src="/observatory/keeper.jpg" alt="Fictional Keeper of the Normal. Not a portrait of Gaspard Monge." />
+              {guardian === "monge" ? (
+                <img src="/observatory/keeper.jpg" alt="Fictional Keeper of the Normal. Not a portrait of Gaspard Monge." />
+              ) : (
+                <span className="obs-sigil" data-guardian={guardian} aria-hidden="true" />
+              )}
               <div>
-                <h2>Keeper of the Normal</h2>
-                <p className="obs-fine">A fictional warden. Nothing here is a quotation from Monge.</p>
+                <p className="obs-kicker">{ward?.quadrant ?? "Known / unknown"}</p>
+                <h2>{ward ? ward.name : "Apollo 17"}</h2>
+                <p className="obs-fine">{ward ? `${ward.office}. ${ward.domain}.` : "The flipping point between the four."} Fictional dialogue. Not a historical quotation.</p>
               </div>
             </div>
-            <p className="obs-rhyme">{RHYME.join(" ")}</p>
-            <p className="obs-note">{line}</p>
+            <p className="obs-rhyme">{(ward?.stanza ?? ["Turn the arrow, not the stone,", "What has changed, and what is known?"]).join(" ")}</p>
+            <p className="obs-note">{wardLine}</p>
+            {guardian === "monge" ? (
+              <>
+                <div className="obs-row">
+                  <button className="obs-btn" onClick={() => setView("bench")}>Known surfaces</button>
+                  <button className="obs-btn" onClick={() => { setQuantity("H"); setView("plate"); }}>Signed mean H</button>
+                  <button className="obs-btn" onClick={() => { setQuantity("K"); setView("plate"); }}>Gaussian K</button>
+                </div>
+                <details className="obs-fine">
+                  <summary>The Keeper's earlier verse, still fictional</summary>
+                  <p className="obs-rhyme">{RHYME.join(" ")}</p>
+                </details>
+              </>
+            ) : null}
+            {guardian === "sagan" ? (
+              <div className="obs-row">
+                <button className="obs-btn" onClick={() => { setSurface("sphere"); setView("plate"); }}>Sphere of a chosen radius</button>
+                <button className="obs-btn" onClick={() => { setSurface("ellipsoid"); setView("plate"); }}>WGS84 at inferred latitude</button>
+                <button className="obs-btn" onClick={() => setView("archive")}>Pictures already made</button>
+              </div>
+            ) : null}
+            {guardian === "mary" ? (
+              <ul className="obs-fine">
+                {(qual?.failures_and_limits ?? ["Single-view depth is not identifiable. Residual height is not a range."]).map((t) => <li key={t}>{t}</li>)}
+              </ul>
+            ) : null}
             <div className="obs-row">
               <button className="obs-btn" data-on={normal === 1} onClick={() => setNormal(1)}>Normal toward the camera</button>
               <button className="obs-btn" data-on={normal === -1} onClick={() => setNormal(-1)}>Flip the normal</button>
@@ -376,8 +533,26 @@ export function Instrument() {
           ) : null}
 
           {view === "plate" ? (
-            <section className="obs-module">
+            <section className="obs-module" data-focus={guardian === "columbia" || guardian === "apollo" ? "true" : "false"}>
               <h2>Plate</h2>
+              <div className="obs-row">
+                <button className="obs-btn" data-on={plateKind === "nasa-svs-30613"} onClick={() => void loadCatalog("nasa-svs-30613", false)}>NASA Blue Marble</button>
+                <button className="obs-btn" data-on={plateKind === "nasa-archival"} onClick={() => void loadCatalog("nasa-archival", false)}>Archival frame</button>
+                <button className="obs-btn" onClick={() => void loadCatalog("nasa-svs-30613", true)}>Fetch NASA URL</button>
+                <button className="obs-btn" data-on={registration === "empty"} onClick={emptyPlate}>Empty plate</button>
+              </div>
+              <p className="obs-fine">{fileName ?? "No file"} · {plateW}×{plateH} · {fileSha ?? "hash pending"}</p>
+              <p className="obs-fine">{orientationNote}</p>
+              <p className="obs-fine">{cropNote} {remoteUsed ? `Source ${remoteUsed}` : ""}</p>
+              {registration === "checked-not-surveyed" ? (
+                <button className="obs-btn" data-on="true" onClick={() => {
+                  setPoints(historical());
+                  setDeclared(true);
+                  setRegistration("declared");
+                  setPlateNote("You placed the 17 on the SVS 30613 plate after the visual check. That check is not a survey, and these points remain editable.");
+                  setSelected("hist-0");
+                }}>Place the checked 17</button>
+              ) : null}
               <div className="obs-row">
                 <button className="obs-tool" data-on={tool === "pan"} onClick={() => setTool("pan")}>Pan</button>
                 <button className="obs-tool" data-on={tool === "add"} onClick={() => setTool("add")}>Add landmark</button>
@@ -399,7 +574,7 @@ export function Instrument() {
               <label className="obs-field">Upload a scan
                 <input suppressHydrationWarning type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) loadFile(f); }} />
               </label>
-              <p className="obs-fine">{virtual ? `Virtual film ${plateW}×${plateH}. Historical pixels, no scan.` : `${fileName} · ${plateW}×${plateH} · ${fileSha}`}</p>
+              <p className="obs-fine">{virtual ? `Virtual film ${plateW}×${plateH}. Historical pixels, no scan.` : `Registration ${registration}.`}</p>
               {!virtual ? (
                 <>
                   <div className="obs-row">
@@ -411,18 +586,21 @@ export function Instrument() {
                   </div>
                   <p className="obs-fine">Crop, then rotate about the origin, then scale, then translate. Ghosts are not in the fit.</p>
                   <div className="obs-row">
-                    <button className="obs-btn" disabled={declared} onClick={() => {
+                    <button className="obs-btn" disabled={declared || registration === "hash-mismatch"} onClick={() => {
                       setPoints((ps) => ps.map((p) => p.source === "historical" ? { ...p, ...applyPlateTransform({ x: p.homeX, y: p.homeY }, draft) } : p));
                       setDeclared(true);
+                      setRegistration("declared");
+                      setPlateNote("You declared this transform. The instrument recorded it. It did not certify it.");
                     }}>Declare this registration</button>
-                    <button className="obs-btn" onClick={() => {
-                      setImage(null); setVirtual(true); setDeclared(false); setFileName(null); setFileSha(null);
-                      setPlateW(frame.width); setPlateH(frame.height); setDraft(IDENTITY_TRANSFORM); setPoints(historical());
-                      setBrown(brownZero(frame.width / 2, frame.height / 2, Math.min(frame.width, frame.height) / 2));
-                    }}>Virtual plate</button>
+                    <button className="obs-btn" onClick={virtualFilm}>Virtual film</button>
                   </div>
                 </>
-              ) : <button className="obs-btn" onClick={() => { setPoints([]); setSelected(null); }}>Empty preset</button>}
+              ) : (
+                <div className="obs-row">
+                  <button className="obs-btn" onClick={emptyPlate}>Empty preset</button>
+                  <button className="obs-btn" onClick={virtualFilm}>Virtual film with the 17</button>
+                </div>
+              )}
               <div className="obs-row">
                 <button className="obs-btn" onClick={() => { setPoints(historical()); setSelected("hist-0"); }}>Restore the 17</button>
                 <button className="obs-btn" onClick={() => {
@@ -470,7 +648,7 @@ export function Instrument() {
             </section>
           ) : null}
 
-          <section className="obs-module">
+          <section className="obs-module" data-focus={guardian === "monge" ? "true" : "false"}>
             <h2>Field</h2>
             <label className="obs-field">Surface
               <select value={surface} onChange={(e) => setSurface(e.target.value as SurfaceId)}>
@@ -511,7 +689,7 @@ export function Instrument() {
           </section>
 
           {view === "plate" ? (
-            <section className="obs-module">
+            <section className="obs-module" data-focus={guardian === "columbia" ? "true" : "false"}>
               <h2>Optics</h2>
               <p className="obs-fine">{CAMERA_NOMINAL.body}, {CAMERA_NOMINAL.lens}, {CAMERA_NOMINAL.shutter}, {CAMERA_NOMINAL.emulsion}. Stock width {CAMERA_NOMINAL.stockWidthMm} mm. {CAMERA_NOMINAL.exposedFrame} {CAMERA_NOMINAL.frame}, {CAMERA_NOMINAL.when}.</p>
               <div className="obs-row">
@@ -582,7 +760,7 @@ export function Instrument() {
             </section>
           ) : null}
 
-          <section className="obs-module">
+          <section className="obs-module" data-focus={guardian === "mary" ? "true" : "false"}>
             <h2>Dossier</h2>
             <p className="obs-fine">Solver {SOLVER_SHA256.slice(0, 16)}… CSV {CSV_SHA256.slice(0, 16)}… {qual ? `Python LOO RMSE ${qual.loo_rmse_km.toFixed(1)} km. Condition ${qual.tps_condition.toExponential(2)}. Legacy PCA on a unit dome ${qual.pca_center.toFixed(5)} against −H/2 ${qual.pca_minus_H_over_2.toFixed(5)}. ${qual.judgements.filter((j) => j.pass).length}/${qual.judgements.length} judgements passed.` : "Qualification record is loading."}</p>
             <ul className="obs-fine">

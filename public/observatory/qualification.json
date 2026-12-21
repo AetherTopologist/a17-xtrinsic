@@ -1,0 +1,229 @@
+{
+  "instrument": "A17-R1",
+  "solver_sha256": "10287beae56254eba2a207d8b8617269e2078b988d09a1ee7ed80d9fbbb836ab",
+  "loo_rmse_km": 418.78023247635906,
+  "loo_median_km": 44.238898463799465,
+  "loo": [
+    {
+      "name": "Puntland-E_Vestige",
+      "lon_err_deg": -0.06590007026176892,
+      "lat_err_deg": -0.07237122291532216,
+      "err_km": 10.803334718181858,
+      "err_px": 1.7941419563942131
+    },
+    {
+      "name": "Guardafui",
+      "lon_err_deg": 0.026850418220149663,
+      "lat_err_deg": 0.06760564580139317,
+      "err_km": 8.065257949043165,
+      "err_px": 0.880510985094141
+    },
+    {
+      "name": "Africa-NE_Island",
+      "lon_err_deg": 0.09260058414450612,
+      "lat_err_deg": 0.01850677341884399,
+      "err_km": 10.259493466582391,
+      "err_px": 1.6099339200150586
+    },
+    {
+      "name": "Misc-A",
+      "lon_err_deg": -1.2830566438047981,
+      "lat_err_deg": -1.3512832722153725,
+      "err_km": 197.77937440575565,
+      "err_px": 21.348795428763246
+    },
+    {
+      "name": "Misc-B",
+      "lon_err_deg": 0.45720459851884243,
+      "lat_err_deg": 0.5859979821627093,
+      "err_km": 80.92439775813607,
+      "err_px": 10.65334445834891
+    },
+    {
+      "name": "Varvaia",
+      "lon_err_deg": -0.4314157635651412,
+      "lat_err_deg": -0.2809068213106478,
+      "err_km": 54.3032917478942,
+      "err_px": 4.345526189536391
+    },
+    {
+      "name": "Valsad",
+      "lon_err_deg": 0.3417342362265714,
+      "lat_err_deg": -0.1426071210065274,
+      "err_km": 38.961470690019055,
+      "err_px": 7.267953003054356
+    },
+    {
+      "name": "Djibouti",
+      "lon_err_deg": 0.27528645310562894,
+      "lat_err_deg": -0.1795452746286692,
+      "err_km": 36.032344494637606,
+      "err_px": 8.847163969530177
+    },
+    {
+      "name": "Misc-B",
+      "lon_err_deg": -0.16170941233898617,
+      "lat_err_deg": 0.11634681714302886,
+      "err_km": 21.63834106568218,
+      "err_px": 6.3351880170538
+    },
+    {
+      "name": "Misc-C",
+      "lon_err_deg": 0.1152103493593799,
+      "lat_err_deg": 0.30032630517336756,
+      "err_km": 35.46686268336967,
+      "err_px": 4.416856514838016
+    },
+    {
+      "name": "Misc-D",
+      "lon_err_deg": -0.14422909346378532,
+      "lat_err_deg": -0.05741591800659407,
+      "err_km": 15.52345937998283,
+      "err_px": 2.3538890183288936
+    },
+    {
+      "name": "Misc-E_LakeW",
+      "lon_err_deg": 0.21830190048294185,
+      "lat_err_deg": -0.34931252604862806,
+      "err_km": 44.238898463799465,
+      "err_px": 2.669328444571197
+    },
+    {
+      "name": "Misc-G",
+      "lon_err_deg": -1.2129528047810716,
+      "lat_err_deg": 2.4503002262652203,
+      "err_km": 295.6861170492926,
+      "err_px": 18.696346474855496
+    },
+    {
+      "name": "Misc-H_NearConstantine",
+      "lon_err_deg": 3.1128550780160875,
+      "lat_err_deg": -5.720525792249234,
+      "err_km": 697.6530143373807,
+      "err_px": 100.67834535951847
+    },
+    {
+      "name": "Makarati Soutou",
+      "lon_err_deg": -3.1638767360838944,
+      "lat_err_deg": 4.950840144570982,
+      "err_km": 646.3905013657426,
+      "err_px": 36.97004565659824
+    },
+    {
+      "name": "Luanda",
+      "lon_err_deg": 0.7230403218848132,
+      "lat_err_deg": -0.7692758960815222,
+      "err_km": 116.6760172183775,
+      "err_px": 23.384362479913865
+    },
+    {
+      "name": "Inhambane",
+      "lon_err_deg": -0.20162655200784485,
+      "lat_err_deg": -12.460740794279673,
+      "err_km": 1385.706039205637,
+      "err_px": 188.6163559561228
+    }
+  ],
+  "tps_condition": 2.7274754948772708e+16,
+  "jacobian_inv_det_queries": [
+    -434.8331730601046,
+    -353.03353691793313,
+    -623.686190848355,
+    -292.8078797677891
+  ],
+  "fd_dome": {
+    "R": 10.0,
+    "hx": -5.421010862427524e-18,
+    "hy": -5.421010862427524e-18,
+    "hxx": -0.10000000000000012,
+    "hyy": -0.10000000000000012,
+    "hxy": -1.084202172485505e-17,
+    "H": 0.10000000000000012,
+    "K": 0.010000000000000023,
+    "k1": 0.10000000000000012,
+    "k2": 0.10000000000000012,
+    "note": "finite-difference Monge at the apex of h=-(x^2+y^2)/(2R)"
+  },
+  "fd_dome_coarse_H": 0.10000000000000012,
+  "pca_center": -0.04998313128387154,
+  "pca_minus_H_over_2": -0.05,
+  "distortion_roundtrip_px": 0.0,
+  "judgements": [
+    {
+      "id": "tps-legacy-import",
+      "pass": true,
+      "detail": "Golden TPS numbers were produced by importing the unmodified historical solver."
+    },
+    {
+      "id": "roundtrip-at-controls",
+      "pass": true,
+      "detail": "At landmarks, forward-then-inverse round-trip is 9.507e-04 px. Away from landmarks the separately fitted inverse disagrees: max 76.360 px on the three sample queries. That disagreement is reported, not hidden."
+    },
+    {
+      "id": "monge-dome-sign",
+      "pass": true,
+      "detail": "Dome toward the camera has H = +1/R and K = 1/R^2."
+    },
+    {
+      "id": "normal-flip",
+      "pass": true,
+      "detail": "Flipping the normal negates H, k1, k2 and preserves K."
+    },
+    {
+      "id": "h-zero-not-flat",
+      "pass": true,
+      "detail": "Saddle has H = 0, K < 0, k1 = -k2 \u2260 0. Vanishing mean curvature is not flatness."
+    },
+    {
+      "id": "cylinder",
+      "pass": true,
+      "detail": "Cylinder has K = 0 and H = 1/(2R)."
+    },
+    {
+      "id": "legacy-pca-sign",
+      "pass": true,
+      "detail": "Legacy PCA at the dome center is -0.04998; -H/2 = -0.05000. Negative, so the historical 'negative = concave' legend is reversed for a +z dome. The approximation is not exact on a coarse anisotropic sample."
+    },
+    {
+      "id": "fd-refinement",
+      "pass": true,
+      "detail": "FD apex H fine=0.10000000 coarse=0.10000000 (analytic 0.1). Quadratic graphs are exact for a 2nd-order stencil."
+    },
+    {
+      "id": "distortion-inverse",
+      "pass": true,
+      "detail": "Experimental Brown\u2013Conrady inverse round-trip max 0.000e+00 px. Coefficients are synthetic, not a lens calibration."
+    },
+    {
+      "id": "distortion-identity",
+      "pass": true,
+      "detail": "All-zero coefficients reproduce the ideal pinhole (identity on the film). This is the default, not a measured calibration."
+    },
+    {
+      "id": "planar-circle",
+      "pass": true,
+      "detail": "Signed planar curvature of a circle of radius 10 in a y-up frame is +1/10 per pixel."
+    },
+    {
+      "id": "transform-roundtrip",
+      "pass": true,
+      "detail": "Crop, rotation, scale and translation invert exactly. A preset is not applied until this declared map matches the plate."
+    },
+    {
+      "id": "not-physical-depth",
+      "pass": true,
+      "detail": "No test infers terrestrial curvature from TPS residual height. Earth oblateness is an independent geodetic fact, not an output of this photograph."
+    }
+  ],
+  "failures_and_limits": [
+    "The historical manuscript describes a metric-tensor Gaussian curvature the shipped solver does not compute. The heatmap in that solver is a PCA of residual magnitude.",
+    "The quiver block in warp_graticule_overlay.py is unfinished: it forms U and never draws arrows. Reference quiver PNGs are earlier artifacts, not a rerun of this file.",
+    "README names a 3600\u00d73600 registration frame; the manuscript says 3000\u00d73000; quiver rasters are 3000\u00d73000; graticule and heatmap rasters are 2560\u00d71440 screen captures; baked rasters are 2048\u00d72048. The preset is refused on a plate that does not match the declared frame.",
+    "Single-view depth is not identifiable. Residual height is not physical depth. No Brown\u2013Conrady coefficient in this package was measured.",
+    "WGS84 normal separation and spherical excess are properties of the ellipsoid model, not independent evidence from the photograph.",
+    "Legacy PCA uses an 8-neighbor covariance. Its magnitude matches -H/2 only approximately, and only for an isotropic smooth patch.",
+    "Interactive PCA and finite differences run on a declared subsample, not the historical 1800\u00d71200 batch grid.",
+    "Forward and inverse TPS models are fitted separately. Round-trip error is sub-pixel on the landmarks and tens of pixels on off-landmark sample queries. They are not algebraic inverses.",
+    "Pixel-identical reproduction of the matplotlib PNGs is not claimed: the original scan is not in the package, and the rasterizer is not part of the numerical reference."
+  ]
+}

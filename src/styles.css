@@ -90,12 +90,15 @@
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   min-height: 22rem;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .obs-frame canvas,
 .obs-frame img.obs-archive {
   display: block;
   width: 100%;
+  max-width: 100%;
   height: min(72vh, 52rem);
   background: #07090c;
 }
@@ -307,6 +310,7 @@
   color: var(--color-muted);
   font-size: 0.78rem;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .obs-ramp {
@@ -347,7 +351,14 @@
 
 @media (max-width: 960px) {
   .obs-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .obs-stage,
+  .obs-rail,
+  .obs-module,
+  .cenotaph {
+    max-width: 100%;
+    min-width: 0;
   }
   .obs-rail {
     border-left: 0;

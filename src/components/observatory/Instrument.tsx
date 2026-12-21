@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CURVATURE_STOPS, applyPlateTransform, brownZero, type Brown } from "@/lib/a17/kernel";
 import { ARCHIVE, CAMERA_NOMINAL, CSV_SHA256, FRAMES, HISTORICAL_POINTS, SOLVER_SHA256, type FrameId } from "@/lib/a17/presets";
 import { RHYME, keeperLine } from "@/lib/a17/copy";
+import { publicUrl } from "@/lib/a17/public-url";
 import { Cenotaph } from "@/components/observatory/Cenotaph";
 import { GUARDIANS, guardianLine, type GuardianId } from "@/lib/a17/quartet";
 import {
@@ -104,7 +105,7 @@ export function Instrument() {
   const sizeMismatch = !virtual && (plateW !== frame.width || plateH !== frame.height);
 
   useEffect(() => {
-    fetch("/observatory/qualification.json").then((r) => r.json()).then((j) => setQual(j as Qual)).catch(() => setQual(null));
+    fetch(publicUrl("/observatory/qualification.json")).then((r) => r.json()).then((j) => setQual(j as Qual)).catch(() => setQual(null));
   }, []);
 
   useEffect(() => {
@@ -131,7 +132,7 @@ export function Instrument() {
     setPlateNote(remote ? `Fetching ${spec.remoteUrl}` : `Loading ${spec.fileName}`);
     setRegistration("loading");
     try {
-      const res = await fetch(remote ? spec.remoteUrl : spec.localUrl);
+      const res = await fetch(remote ? spec.remoteUrl : publicUrl(spec.localUrl));
       if (!res.ok) throw new Error(String(res.status));
       const { sha, img } = await decodePlate(await res.arrayBuffer());
       if (gen !== loadGen.current) return;
@@ -148,7 +149,7 @@ export function Instrument() {
       setFrameId(which === "nasa-svs-30613" ? "readme-3600" : "readme-3600");
       setOrientationNote(spec.orientation);
       setCropNote(spec.crop);
-      setRemoteUsed(remote ? spec.remoteUrl : spec.localUrl);
+      setRemoteUsed(remote ? spec.remoteUrl : publicUrl(spec.localUrl));
       setDraft(IDENTITY_TRANSFORM);
       setPoints(historical());
       setBrown(brownZero(img.naturalWidth / 2, img.naturalHeight / 2, Math.min(img.naturalWidth, img.naturalHeight) / 2));
@@ -452,7 +453,7 @@ export function Instrument() {
           {registration === "declared" ? <p className="obs-fine">You declared this registration. The instrument did not verify it for you. {plateNote}</p> : null}
           {registration === "virtual-film" || registration === "empty" ? <p className="obs-fine">{plateNote}</p> : null}
           <div className="obs-frame">
-            {view === "archive" ? <img className="obs-archive" src={archive.file} alt={archive.title} /> : (
+            {view === "archive" ? <img className="obs-archive" src={publicUrl(archive.file)} alt={archive.title} /> : (
               <canvas ref={canvasRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }}
                 onWheel={(ev) => { ev.preventDefault(); setZoom((z) => Math.min(8, Math.max(0.4, z * (ev.deltaY > 0 ? 0.92 : 1.08)))); }} />
             )}
@@ -470,7 +471,7 @@ export function Instrument() {
           <section className="obs-module" data-focus={guardian === "monge" || guardian === "apollo" ? "true" : "false"}>
             <div className="obs-keeper">
               {guardian === "monge" ? (
-                <img src="/observatory/keeper.jpg" alt="Fictional Keeper of the Normal. Not a portrait of Gaspard Monge." />
+                <img src={publicUrl("/observatory/keeper.jpg")} alt="Fictional Keeper of the Normal. Not a portrait of Gaspard Monge." />
               ) : (
                 <span className="obs-sigil" data-guardian={guardian} aria-hidden="true" />
               )}

@@ -4,6 +4,7 @@ node_modules
 screenshots
 artifacts
 .tanstack
+dist-pages
 *.log
 
 __pycache__/

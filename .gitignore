@@ -5,3 +5,6 @@ screenshots
 artifacts
 .tanstack
 *.log
+
+__pycache__/
+*.pyc

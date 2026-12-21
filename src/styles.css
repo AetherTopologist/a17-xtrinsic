@@ -177,6 +177,15 @@
   line-height: 1.45;
 }
 
+.obs-status {
+  background: color-mix(in oklab, var(--color-brass) 14%, var(--color-surface));
+  border: 1px solid color-mix(in oklab, var(--color-brass) 45%, var(--color-line));
+  color: var(--color-fg);
+  padding: 0.6rem 0.7rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
 .obs-warn {
   background: color-mix(in oklab, var(--color-warn) 18%, var(--color-surface));
   border: 1px solid color-mix(in oklab, var(--color-warn) 55%, var(--color-line));

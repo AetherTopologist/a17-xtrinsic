@@ -1,0 +1,36 @@
+{
+  "instrument": "A17-R1",
+  "plates": [
+    {
+      "id": "nasa-svs-30613",
+      "file": "blue_marble_apollo_17_19721207.png",
+      "bytes": 23785579,
+      "sha256": "366c491fe1731be3f5dd2f511e2cb96a7eb9f61a0c34d69c1f4721cbd6f980fd",
+      "width": 3600,
+      "height": 3600,
+      "sourcePage": "https://svs.gsfc.nasa.gov/30613/",
+      "remoteUrl": "https://svs.gsfc.nasa.gov/vis/a030000/a030600/a030613/blue_marble_apollo_17_19721207.png",
+      "resolvedUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/svs/a030000/a030600/a030613/blue_marble_apollo_17_19721207.png",
+      "orientation": "No EXIF orientation tag. Antarctica at the bottom of the stored raster (published north-up hyperwall framing).",
+      "crop": "none",
+      "modified": false,
+      "registration": "checked-not-surveyed",
+      "registrationNote": "Named shores inspected on this file: Guardafui on the Horn tip; Nile-delta neighborhood; Maghreb coast; Mozambique coast; Indian west coast. Not a surveyed solution. Does not transfer."
+    },
+    {
+      "id": "nasa-archival",
+      "file": "as17-148-22727~orig.jpg",
+      "bytes": 1915552,
+      "sha256": "cb4c3d2da98ee72130ebfd2ea472fc84ede6726002c2a8c9cabd86e4deea9f0f",
+      "width": 4579,
+      "height": 4579,
+      "sourcePage": "https://images.nasa.gov/details/as17-148-22727",
+      "remoteUrl": "https://images-assets.nasa.gov/image/as17-148-22727/as17-148-22727~orig.jpg",
+      "orientation": "EXIF 1 (top-left). Not a claim about the camera-original roll.",
+      "crop": "none",
+      "modified": false,
+      "registration": "unregistered",
+      "registrationNote": "Different size from the 3600 recovery plate. Historical preset refused until the visitor declares a checked transform."
+    }
+  ]
+}

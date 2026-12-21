@@ -53,9 +53,10 @@ export function Cenotaph({
       ctx.ellipse(cx, floorY, Math.min(w * 0.28, 160), 14, 0, 0, Math.PI * 2);
       ctx.strokeStyle = line;
       ctx.stroke();
+      const inset = w < 640 ? 0.27 : 0.2;
       const next: { id: GuardianId; x: number; y: number; r: number }[] = [];
       for (const post of POSTS) {
-        const x = post.x * w;
+        const x = (post.x < 0.5 ? inset : 1 - inset) * w;
         const y = post.y * h;
         const on = active === post.id;
         const sh = Math.min(108, h * 0.34);
@@ -76,10 +77,11 @@ export function Cenotaph({
         ctx.fillStyle = brass;
         ctx.fill();
         const g = GUARDIANS.find((item) => item.id === post.id);
+        const short = g?.id === "mary" ? "Mary" : g?.id === "sagan" ? "Sagan" : (g?.name ?? "");
         ctx.fillStyle = on ? fg : muted;
         ctx.font = "600 11px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(g?.name ?? "", x, y + sh * 0.42 + 16);
+        ctx.fillText(short, x, y + sh * 0.42 + 16);
         ctx.font = "10px 'IBM Plex Sans', sans-serif";
         ctx.fillText(g?.quadrant ?? "", x, y + sh * 0.42 + 30);
         next.push({ id: post.id, x, y, r: Math.max(sw, 36) });
@@ -94,7 +96,7 @@ export function Cenotaph({
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
-      const radius = Math.min(w, h) * 0.2;
+      const radius = Math.min(w * 0.16, h * 0.2);
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -113,7 +115,7 @@ export function Cenotaph({
       ctx.fillStyle = fg;
       ctx.font = "600 12px Fraunces, serif";
       ctx.textAlign = "center";
-      ctx.fillText("AS17-148-22727", cx, cy + radius + 18);
+      ctx.fillText("AS17-148-22727", cx, Math.min(h - 10, cy + radius + 22));
       next.push({ id: "apollo", x: cx, y: cy, r: radius });
       hits.current = next;
       if (!reduce) frame = requestAnimationFrame(draw);
